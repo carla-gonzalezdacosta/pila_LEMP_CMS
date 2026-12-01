@@ -1,1 +1,168 @@
+# Instalación de CMS en pila LEMP
+## IWEB - 2º ASIR
+### Carla González Da Costa
+
+#### ÍNDICE:
+1. Crear carpeta de la práctica e iniciar vagrant
+2. Editar Vagrantfile y crear la máquina virtual
+3. Instalación de la pila LEMP
+4. Comprobar PHP e instalar WordPress
+5. Variables de WordPress
+6. 
+
+
+#### 1. Crear carpeta de la práctica e iniciar vagrant
+Lo primero que hago es crear en mis documentos una carpeta donde almacenaré todo lo relacionado con esta práctica, su ruta es `C:\Users\User\Documents\ASIR_2\WEB\practica_LEMP_WordPress`
+
+El siguiente paso es iniciar vagrant con `vagrant init `, lo cual me va a crear un Vagrantfile y tendré que modificar después paara que se crea la vm de está práctica junto a sus recursos necesarios. 
+
+![Vagrant init](images/vagrant_init.png)
+
+
+
+#### 2. Editar Vagrantfile y crear la máquina virtual
+Borro todo el contenido predeterminado del Vagrantfile y los sustituyo por la información y recursos que quiero que tenga la máquina virtual para esta práctica.
+
+![Vagrntfile](images/vagrantfile.png)
+
+Una vez que el Vagrantfile está correcto, hago un `vagrant up` para levantar y crear esa máquina virtual a raíz del fichero de Vagrantfile.
+
+![Vagrant up, máquina creada](images/vagrant_up.png)
+
+
+#### 3. Instalación de la pila LEMP
+
+  ##### 3.1 Crear la carpeta provision
+  Dentro de la carpeta principal de la práctica, voy a crear una carpeta de provisionamiento para guardar los scripts de vagrant que ejecutaré dentro de la máquina.
+
+![Carpeta de provisionamiento](images/provision.png)
+
+
+  ##### 3.2 Crear fichero .env
+  Este fichero es oculto y sirve para guardar variables de la base de datos, en este caso utilizaré MariaDB.
+
+  ![fichero .env](images/env.png)
+
+  ##### 3.3 Crear el provisionamiento
+  El siguiente paso consiste en crear el script de provisionamiento para instalar y configurar los tres niveles de la pila LEMP:
+
+  - Nginx: Servidor web.
+  - PHP-FPM: Procesa el código PHP de WordPress y devuelve el resultado a Nginx.
+  - MariaDB: Base de datos.
+
+  ![script de provisionamiento lemp.sh](images/lemp_sh.png)
+
+
+  ##### 3.4 Incorporar lemp.sh a vagrantfile
+  Para que cuando hagamos `vagrant up` se ejecute el script de provisonamiento, debemos indicarle al Vagrantfile que lo ejecute cuando inicie la máquina. Para ello, debemos modificar el fichero Vagrantfile.
+  Adjunto la imagen de lo que añado en el fichero.
+
+  ![Poner provisionamiento en Vagrantfile](images/edicion_vagrantfile.png)
+
+  Una vez modificado Vagrantfile, hago `vagrant provision` para que se ejecute el provisionamiento en la máquina virtual y se cree la pila LEMP. 
+
+  Para hacer la comprobación de que se ha ejecutado correctamente el provisionamiento, me conecto por ssh a la vm `vagrant ssh` y compruebo cada uno de los servicios:
+  - systemctl status nginx
+  - systemctl status mariadb
+  - systemctl status php8.2-fpm
+
+  Todos deben estar activos (running). 
+
+  ![Estado de los servicios de provisionamiento](images/estado_activo01.png)
+  ![Estado de los servicios de provisionamiento](images/estado_activo02.png)
+
+
+  #### 4. Comprobar PHP e instalar WordPress
+
+  ##### 4.1 Comprobar que PHP funciona con Nginx
+  Antes de instalar WordPress, voy a comprobar que PHP se esté ejecutando correctamente a través de Nginx.
+  Para ello, creo un fichero info.php e introduzco el código para que s eabra la páquina de PHP. Luego, abro el navegador con la ip de localhost junto al puerto de la vm y compruebo que se abre correctamente la página de PHP.
+
+  ![Archivo php info.php](images/info_php.png)
+
+  ![Comprobación](images/pag_info_php.png)
+
+  Conclusión: Nginx recibe la petición del navegador, detecta que se trata de un archivo PHP y lo envía a PHP-FPM mediante el socket UNIX. PHP-FPM interpreta el código y devuelve el resultado a Nginx.
+
+
+#### 5. Variables de WordPress
+Este punto consiste en añadir las variables que voy a utilizar en la instalación de WordPress en el archivo oculto .env
+
+![Modificación .env](images/env_wordpress.png)
+
+#### 6. Crear provisionamiento WordPress y ejecutarlo
+Para que mi máquina virtual instale WordPress, se necesita crear un scripts de provisionamiento y posteriormente adjuntralo al Vagrantfile para que cuando hagamos `vagrant provision` ejecute los cambios y se instale WordPress. 
+
+Adjunto la imagen del script de provisionamiento para instalar WordPress.
+![provisionamiento WordPress](images/provision_wordpress.png)
+
+Adjunto captura de la edición de Vagrantfile para que ejecute el script de provisionamiento wordpress.sh
+![Edición vagrantfile instalación wordpress](images/edicion_vagrantfile_wordpress.png)
+
+El último paso es ejecutar `vagrant provision` y comprobar si se ha instalado correctamente WordPress.
+
+**INCIDENCIA**
+Me aparece este error cuando hago `vagrant provision`
+![error vagrant provision](images/error01.png)
+
+Creo que es debido a que en el archvio .env tengo el título de WordPress, el cuál es `WP_TITLE=WordPress de Carla Gonzalez Da Costa`, sin comillas, por loq ue voy a modificarlo y ponerle comillas y volver ha hacer un `vagrant provision` y comprobar que funcione ahora correctamente.
+
+Durante la ejecución del segundo provisionamiento, WordPress se descargó correctamente, pero apareció el siguiente error:
+
+Error: 'wp-config.php' not found.
+Either create one manually or use `wp config create`.
+
+El problema se debe a que WP-CLI intentaba ejecutar comandos que necesitaban el archivo wp-config.php, pero este archivo todavía no lo he creado. 
+Este archivo contiene los datos necesarios para que WordPress se conecte con la base de datos MariaDB.
+
+Para solucionarlo, creo añado `wp config create` y uso las variables que he definido en el fichero .env para configurar la base de datos, el usuario y la contraseña.
+
+![Edición fichero wordpress.sh](images/edicion02_wordpress.png)
+
+Ahora ejecuto `vagrantr provision`y compruebo.
+
+Me aparece otro error:
+   default: === INSTALACION DE LEMP FINALIZADA ===
+==> default: Running provisioner: shell...
+    default: Running: C:/Users/User/AppData/Local/Temp/vagrant-shell20261201-21556-c039ij.sh
+    default: Success: Generated 'wp-config.php' file.
+    default: Error: The site you have requested is not installed.
+    default: Run `wp core install` to create database tables.
+The SSH command responded with a non-zero exit status. Vagrant
+assumes that this means the command failed. The output for this command
+should be in the log above. Please read the output to determine what
+went wrong.
+
+Se ha creado correctamente el fichero config.php pero me falta ejecutar `wp core install`, el cual es el comando que crea las tablas de WordPress en la base de datos y configura el administrador.
+Para solucionarlo, he comprobado mi script wordpress.sh y lo tenía puesto el core install pero no en el orden correcto, lo tenía al final y es por eso que me daba el erro. Para ello, lo he modificado y lo he colocado después de crear el archivo de configutación config.php
+
+Una vez modificado, vuelvo a ejecutar el provisionamiento y ha comprobar. 
+![Comprobacion correcta vagrant provision](images/instalacion_wordpress.png)
+En esta imagen comprobamos que se ha instalado correctamente. 
+
+Ahora compruebo que se abre desde el navegador con IP localhost y puesto 8080.
+![correcta instalación wordpress](images/wordpress.png)
+
+Y en la página http://localhost:8080/wp-admin/ también me deja entrar correctamnete.
+[comprobación correcta admin wordpress](images/pag_admin_wp.png)
+
+
+#### 7. Crear tres usuarios más
+Este paso consiste en crear los tres usuarios, ya identificados sus variables en .env, mediante WP-CLI.
+Para ello, en el provisionamiento wordpress.sh añado los usuarios.
+![creación usuarios WP-CLI](images/creacion_usuarios.png)
+
+Ahora voy a comprobar que se han creado correctamente los usuarios.
+![comprobación de usuarios creados en wordpress](images/usuarios_creados.png)
+
+
+
+
+
+
+
+
+
+
+
 
