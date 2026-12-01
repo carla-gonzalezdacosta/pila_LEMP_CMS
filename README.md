@@ -257,7 +257,49 @@ vagrant@lempCarla:~$
 ```
 
 Compruebo desde la terminal: curl -vk https://localhost
-Sin embargo, he detectado que WordPress sigue redirigienfdo a una dirección incorrecta: `Location: https://localhost:8080/`
+Sin embargo, he detectado que WordPress sigue redirigiendo a una dirección incorrecta: `Location: https://localhost:8080/`
+
+He estado buscando información y tengo que añadir estas líneas de comando en el provisionamiento de WordPress para que actualice las direcciones URL que he guardadas en la base de datos.
+```
+wp option update home "$WP_URL" --path="$WP_PATH" --allow-root
+wp option update siteurl "$WP_URL" --path="$WP_PATH" --allow-root
+```
+Ahora ejecuto el provisionamiento y una vez terminado, desde el navegador cargo la url de WordPress con https. Pero me vuelve ha salir el mismo error.
+
+Voy a buscar más información a ver de que puede ser el error porque ahora mismo no lo se. 
+
+Después de mucho investigar lo que estaba mal es que el scripts lemp.sh solo estaba preparado para funcionar por HTTP, y cada vez que ejecutaba vagrant provision, el script volvía a escribir la configuración de Nginx desde cero y me borraba todo lo que yo había añadido a mano para el HTTPS. Para arreglarlo de forma definitiva, he metido directamente en este script la creación del certificado SSL y la configuración del puerto 443 con redirección automática desde el puerto 80 hacia https://localhost:8443, asegurándome también de avisar a PHP de que la conexión es segura y de que WordPress cargue bien todas sus páginas internas sin dar error 404.
+
+Mi fallo ha sido que he verificado en todos los ficheros de scripts que se haya añadido el puerto 443 y modificado de http a https, salvo en el scripts de lemp.sh y por eso me estaba dando error.
+
+Adjunto captura de como queda ahora esa parte del scripts de lemp.sh
+
+![Modificación lemp.sh](images/solucion.png)
+
+Ahora hago un vagrant provision para que se ejecuten los cambios y verifico desde el navergador si ahora si funciona https://localhost:8443
+Adjunto la captura de que abre el wordpress correctamente.
+
+![solucion https](images/solucion_https.png)
+
+
+#### 9. Activar HTTP/2
+Voy a configurar HTPP/2, el cual es es una versión mejorada del protocolo HTTP, que es el que utilizan los navegadores para comunicarse con los servidores web.
+
+Para ello, abro el archivo de configuración de nginx y cambio las líneas de http que tenía por estas:
+```bash
+listen 443 ssl http2 default_server;
+listen [::]:443 ssl http2 default_server;
+```
+Luego compruebo que la sintaxis esté correcta, `sudo nginx -t` y reinicio el servicio nginx.
+
+Compruebo desde la terminal si funciona http/2 con el comando `curl -k -I --http2 https://localhost`
+
+![http/2](images/http_2.png)
+
+
+#### 10. Análisis de seguridad de WordPress con WPScan
+
+Instalo wpscan: `sudo apt install ruby-full ruby-dev build-essential -y` y `sudo gem install wpscan`
 
 
 
