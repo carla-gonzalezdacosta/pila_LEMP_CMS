@@ -384,7 +384,106 @@ Loq ue voy ha hacerlo es instalarlo, activarlo y por último comprobar.
 ```
 ![instalación pluggins limitar acceso sesión](images/inicio_sesion.png)
 
+  ###### 10.8 Configurar plugin
+  Una vez instalado el plugin, debemos configurarlos para que tenga tantos intentos de inicio de sesión y tiempo de bloqueo de acceso.
+  En mi caso, voy a establecer 4 intentos de inicio de sesión permitidos, 20min de tiempo de bloqueo y 4 bloqueos antes de un bloqueo prolongado.
 
+  Primero voy a ver que configuración tiene guardado el plugin Limit Login Attempts Reloaded en la base de datos de WordPress.
+
+  ![configuración del plugin](images/plugin_limit.png)
+  
+  Como muestra la captura, no aparecen opciones relacionadas con limit en la tabla de opciones de WordPress.
+
+ Vamos a comprobar si el plugin tiene sus ajustes registrados. Ejecuto:
+ ```bash
+sudo -u www-data wp plugin get limit-login-attempts-reloaded
+```
+El resultado que devuelve es:
+```bash
+vagrant@lempCarla:/var/www/html$ sudo -u www-data wp plugin get limit-login-attempts-reloaded
++-------------+------------------------------------------------------------+
+| Field       | Value                                                      |
++-------------+------------------------------------------------------------+
+| name        | limit-login-attempts-reloaded                              |
+| title       | Limit Login Attempts Reloaded                              |
+| author      | Limit Login Attempts Reloaded                              |
+| version     | 3.4.10                                                     |
+| description | Block excessive login attempts and protect your site again |
+|             | st brute force                                             |
+|             | attacks. Simple, yet powerful tools to improve site perfor |
+|             | mance.                                                     |
+| status      | active                                                     |
++-------------+------------------------------------------------------------+
+vagrant@lempCarla:/var/www/html$
+```
+Esto indica que este plugin está instalado y activo en WordPress y su función es bloquear intentos excesivos de inicio de sesión para proteger WordPress frente a ataques de fuerza bruta.
+
+Lo que voy ha ha hacer ahora es desde el panel de administración de WordPress configurar directamnete el Limit Login Attempts Reloaded.
+Los pasos a seguir son:
+1. Acceder desde el navegador a https://localhost e iniciar sesión como administrador (carla_admin).
+2. Una vez dentro, en la barra superior, en la lupa, busco Limit Login Attempts y pulso settings.
+   ![establacer limites](images/wp_limit.png)
+
+3. Bajo un poco y la sección de Lockout, pongo los límites que yo considere, en mi caso he puesto 4 allowed retries y 20 minutes lockout.
+   ![limites](images/limites.png)
+
+4. Y guardo la modificación, bajo hasta abajo y pulso Save Sttings.
+
+
+  ###### 10.9 Pasar WPScan después del refuerzo.
+  Se vuelve a ejecutar WPScan después de aplicar las medidas de seguridad para comprobar si han funcionado y si se ha reducido la información que muestra WordPress a posibles atacantes. Así podemos comparar los resultados del antes y el después y comprobar las mejoras realizadas.
+
+  Ejecuto el segundo análisis: 
+  ```bash
+wpscan --url https://localhost --disable-tls-checks
+```
+
+Guardo el resultado en un fichero llamado wpscan_despues.txt
+```bash
+wpscan --url https://localhost --disable-tls-checks -o /home/vagrant/wpscan_despues.txt
+```
+Compruebo que se ha guardado correctamente:
+```bash
+vagrant@lempCarla:/var/www/html$ ls -l /home/vagrant/wpscan_despues.txt
+-rw-r--r-- 1 vagrant vagrant 2723 Dec  1 16:52 /home/vagrant/wpscan_despues.txt
+vagrant@lempCarla:/var/www/html$
+```
+
+  ###### 10.10 Comparar ambos análisis
+  Necesitamos comparar ambos informes para identificar qué medidas de seguridad han funcionado y cuáles todavía debemos corregir.
+
+  Consulto el análisis de antes del refuerzo:
+  ```bash
+  cat /home/vagrant/wpscan_antes.txt
+```
+
+  *Aclaración:* 
+  Acabo de darme cuenta y acordarme que como hice los dos análisis en momentos diferentes, tenía los resultados guardados en carpetas distintas. Ahora los junto en la carpeta auditoria-wpscan para tenerlos mejor organizados y poder compararlos fácilmente.
+
+  ```bash
+vagrant@lempCarla:/var/www/html$ wpscan --url https://localhost --disable-tls-checks --format cli --output ~/auditoria-wpscan/despues.txt
+vagrant@lempCarla:/var/www/html$ ls -lh ~/auditoria-wpscan/
+total 8.0K
+-rw-r--r-- 1 vagrant vagrant 2.8K Dec  1 12:55 antes.txt
+-rw-r--r-- 1 vagrant vagrant 2.7K Dec  1 16:59 despues.txt
+vagrant@lempCarla:/var/www/html$
+```
+
+Ahora consulto los análisis de antes y después de refuerzo:
+```bash
+cat ~/auditoria-wpscan/antes.txt
+cat ~/auditoria-wpscan/despues.txt
+```
+
+| Hallazgo | Riesgo | Medida aplicada | Resultado después |
+|---|---|---|---|
+| Se mostraba la versión de WordPress. | Permite conocer la versión instalada y buscar posibles vulnerabilidades. | Ocultar la versión de WordPress. | WPScan sigue detectando la versión 7.1.5 mediante otros recursos. |
+| Aparecía el archivo `readme.html`. | Muestra información de WordPress que no es necesario dejar visible. | Eliminar `readme.html` y otros archivos informativos. | En el segundo análisis ya no aparece. |
+| Se mostraba la versión de Nginx. | Permite conocer información sobre el servidor utilizado. | Ocultar la versión de Nginx. | Versión de Nginx oculta. |
+| Estaba permitida la edición de temas y plugins desde el panel. | Si alguien consigue acceder al panel, podría modificar archivos de WordPress. | Desactivar la edición desde el panel. | Edición desactivada. |
+| No estaba limitado el número de intentos de inicio de sesión. | Facilita los intentos de acceso mediante fuerza bruta. | Limitar los intentos de inicio de sesión. | Intentos de inicio de sesión limitados. |
+
+Entrega:
 
 
 
