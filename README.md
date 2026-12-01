@@ -7,9 +7,29 @@
 1. Crear carpeta de la práctica e iniciar vagrant
 2. Editar Vagrantfile y crear la máquina virtual
 3. Instalación de la pila LEMP
+     3.1 Crear la carpeta provision
+     3.2 Crear fichero .env
+     3.3 Crear el provisionamiento
+     3.4 Incorporar lemp.sh a vagrantfile
 4. Comprobar PHP e instalar WordPress
+    4.1 Comprobar que PHP funciona con Nginx
 5. Variables de WordPress
-6. 
+6. Crear provisionamiento WordPress y ejecutarlo
+7. Crear tres usuarios más
+8. Configurar HTTPS
+9. Activar HTTP/2
+10. Análisis de seguridad de WordPress con WPScan
+  10.1 Instalar WPScan
+  10.2 Realizar el análisis inicial
+  10.3 Prohibir la edición de temas y plugins desde el panel.
+  10.4 Ocultar la versión de Nginx
+  10.5 Ocultar la versión de WordPress
+  10.6 Eliminar archivos que muestran información innecesaria
+  10.7 Limitar los intentos de inicio de sesión
+  10.8 Configurar plugin
+  10.9 Pasar WPScan después del refuerzo.
+  10.10 Comparar ambos análisis
+11. Screencash
 
 
 #### 0. Introducción
@@ -127,6 +147,7 @@ Para solucionarlo, creo añado `wp config create` y uso las variables que he def
 Ahora ejecuto `vagrantr provision`y compruebo.
 
 Me aparece otro error:
+```
    default: === INSTALACION DE LEMP FINALIZADA ===
 ==> default: Running provisioner: shell...
     default: Running: C:/Users/User/AppData/Local/Temp/vagrant-shell20261201-21556-c039ij.sh
@@ -137,6 +158,7 @@ The SSH command responded with a non-zero exit status. Vagrant
 assumes that this means the command failed. The output for this command
 should be in the log above. Please read the output to determine what
 went wrong.
+```
 
 Se ha creado correctamente el fichero config.php pero me falta ejecutar `wp core install`, el cual es el comando que crea las tablas de WordPress en la base de datos y configura el administrador.
 Para solucionarlo, he comprobado mi script wordpress.sh y lo tenía puesto el core install pero no en el orden correcto, lo tenía al final y es por eso que me daba el erro. Para ello, lo he modificado y lo he colocado después de crear el archivo de configutación config.php
@@ -196,6 +218,7 @@ Para que se ejecuta el cambio, reinicio Nginx y compruebo que esté activo.
 ![reiniciar nginx](images/nginx_activo.png)
 
 Por último, compruebo que WordPress se puede abrir con el protoclo https: https://localhost
+
 
 **INCIDENCIA**
 
@@ -329,6 +352,7 @@ vagrant@lempCarla:~$
 ```
 
   ##### 10.3 Prohibir la edición de temas y plugins desde el panel.
+  
   Modifico el archivo de configuración de WordPress (wp-config.php) y añado esta línea `define('DISALLOW_FILE_EDIT', true);` para que se desactive la edición directa del código de los temas y plugins desde el panel de administración de WordPress, evitando que se puedan modificar archivos desde el navegador y mejorando así la seguridad de la instalación.
 
   ![edición configuración worpress para wpscan](images/wpscan.png)
@@ -494,6 +518,10 @@ En la siguiente tabla recojo los principales hallazgos detectados durante la aud
 El enunciado de la práctica indica que debo adjuntar en GitHub un fichero .env de ejemplo, como el que he aplicado en esta práctica pero sin contraseña ni datos relevantes. Por loq ue voy ha hacer es copiar el fichero con el nombre de .env.example y modificarlo para que no se vean las contraseñas. 
 
 
+#### 11. Screencash
+Adjunto el enlace del screencash del funcionamiento de la práctica con los requisitos establecidos en el enunciado.
+
+[Vídeo screencash práctica Pila LEMP - WordPress](images/screencash_practica_LEMP.mp4)
 
 
 
