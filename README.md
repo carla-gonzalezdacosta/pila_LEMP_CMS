@@ -156,7 +156,108 @@ Ahora voy a comprobar que se han creado correctamente los usuarios.
 ![comprobación de usuarios creados en wordpress](images/usuarios_creados.png)
 
 
+#### 8. Configurar HTTPS
+Voy a entrar en la vm por ssh y creo una carpeta dentro de mi máquina virtual para los certificados.
+```bash
+sudo mkdir -p /etc/nginx/ssl
+```
+A continuación, creo dos archivos para la clave pirvada del certificado (nginx.key) y el certificado SSL (nginx.crt)
+```bash
+sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt
+```
 
+![Comprobación archivos certificado](images/archivos_certificado.png)
+Como vemos en la captura que he adjuntado, se comprueba que se han creado correctamente los dos archivos. 
+
+El siguiente paso es abrir el archivo de configuración de Nginx y permitir que WordPress se pueda visitar mediante HTTPS. 
+
+He añadido todo el código que está en el recuadro rojo y hay dos bloques que significan:
+- El primero escucha por el puerto 80 (HTTP).
+- El segundo escucha por el puerto 443 (HTTPS) y utiliza los certificados que he creado.
+
+![modificación configuración nginx](images/conf_certificate.png)
+
+
+Una vez guardada la modificación, con el comando `sudo nginx -t`comprueboq ue no haya errores.
+```bash
+vagrant@lempCarla:~$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+vagrant@lempCarla:~$
+```
+La configuración es correcta.
+
+Para que se ejecuta el cambio, reinicio Nginx y compruebo que esté activo.
+![reiniciar nginx](images/nginx_activo.png)
+
+Por último, compruebo que WordPress se puede abrir con el protoclo https: https://localhost
+
+**INCIDENCIA**
+
+Cuando intento abrirlo por el navegador me da un error de que se ha rechazado la conexión. 
+Compruebo si nginx está escuchando en los puerto 80 y 443 para saber si el servidor https está levantado, y en la captura observamos que sí.
+![error https](images/error02.png)
+
+La siguiente prueba que hago es si el puerto https responde correctamnete desde dentro de la propia vm.
+
+![comprobacion](images/error03.png)
+
+Con esta captura ya vemos el problema, Wordpress está redirigiendo la conexión https al puerto 8080, que corresponde a http, no a https.
+Es por ello que ahora voy a averiguar donde está configurada la URL incorrecta. 
+Acabo de acordarme, que antes, cuando creé el archvio oculto .env, puse como variable la dirección http, ya que antes trabjaba con ese protoclo, y no lo he vuelto a cambiar.
+
+![error](images/correcion_error.png)
+Como se ve en la imagen, lo tenía como http y es por eso que me da error.
+Para solucionarlo, voy a cambiar ese línea por `WP_URL=https://localhost:8443`
+
+Una vez cambiado, vuelvo ha ahcer un ´vagrant provision` para que me coja las modificaciones  vuelvo ha abrir la dirección con https desde el navegador para comrpobar si ahora funciona.
+
+Me vuelve ha aparecer un error, pero en este caso me dice que la url puede estar inactiva.
+
+Por ello, compruebo si nginx está activo y sí está running. Luego ejecuto:
+```bash
+curl -vk https://localhost
+```
+Y me indica que el puerto 443 no está activo.
+
+```bash
+vagrant@lempCarla:~$ curl -vk https://localhost
+*   Trying 127.0.0.1:443...
+* connect to 127.0.0.1 port 443 failed: Connection refused
+*   Trying [::1]:443...
+* connect to ::1 port 443 failed: Connection refused
+* Failed to connect to localhost port 443 after 5 ms: Couldn't connect to server
+* Closing connection 0
+curl: (7) Failed to connect to localhost port 443 after 5 ms: Couldn't connect to server
+```
+
+Mediante el comando `sudo ss -tlnp | grep nginx` he comprobado que nginx está activi pero solo está escuchando el puerto 80 y el 443 ha desaparecido.
+```bash
+vagrant@lempCarla:~$ sudo ss -tlnp | grep nginx
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1833,fd=5),("nginx",pid=1832,fd=5),("nginx",pid=1831,fd=5))
+LISTEN 0      511             [::]:80           [::]:*    users:(("nginx",pid=1833,fd=6),("nginx",pid=1832,fd=6),("nginx",pid=1831,fd=6))
+vagrant@lempCarla:~$
+```
+
+Abro el archivo de Nginx `sudo nano /etc/nginx/sites-available/default` y compruebo que el archivo solo contiene el servidor http y no el https. Recuerdo que antes lo puse, pero a lo mejor no lo habré guardado bien. Para solucionarlo, añado el contenido que antes añadí y no se guardó, guardo el archivo y compruebo si la sintaxis es correcta: `sudo nginx -t`
+
+Una vez que me indica syntax ok, reinicio el servicio de nginx y compruebo que escucha por https: 
+```bash
+sudo ss -tlnp | grep nginx
+```
+
+Ahora está bien, escucha por el puerto 443:
+```bash
+vagrant@lempCarla:~$ sudo ss -tlnp | grep nginx
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=1926,fd=5),("nginx",pid=1925,fd=5),("nginx",pid=1831,fd=5))
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=1926,fd=13),("nginx",pid=1925,fd=13),("nginx",pid=1831,fd=13))
+LISTEN 0      511             [::]:80           [::]:*    users:(("nginx",pid=1926,fd=6),("nginx",pid=1925,fd=6),("nginx",pid=1831,fd=6))
+LISTEN 0      511             [::]:443          [::]:*    users:(("nginx",pid=1926,fd=14),("nginx",pid=1925,fd=14),("nginx",pid=1831,fd=14))
+vagrant@lempCarla:~$
+```
+
+Compruebo desde la terminal: curl -vk https://localhost
+Sin embargo, he detectado que WordPress sigue redirigienfdo a una dirección incorrecta: `Location: https://localhost:8080/`
 
 
 
