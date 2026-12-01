@@ -3,12 +3,17 @@
 ### Carla González Da Costa
 
 #### ÍNDICE:
+0. Introducción
 1. Crear carpeta de la práctica e iniciar vagrant
 2. Editar Vagrantfile y crear la máquina virtual
 3. Instalación de la pila LEMP
 4. Comprobar PHP e instalar WordPress
 5. Variables de WordPress
 6. 
+
+
+#### 0. Introducción
+En esta práctica voy a desplegar WordPress en una máquina virtual Debian 12 utilizando Vagrant y VirtualBox. Para ello, utilizaré una pila LEMP formada por Nginx, MariaDB y PHP-FPM, cuya instalación y configuración se realizará mediante scripts de aprovisionamiento. También configuraré HTTPS con un certificado autofirmado y aplicaré algunas medidas de seguridad a WordPress, realizando posteriormente una auditoría con WPScan para comprobar los resultados.
 
 
 #### 1. Crear carpeta de la práctica e iniciar vagrant
@@ -483,7 +488,11 @@ cat ~/auditoria-wpscan/despues.txt
 | Estaba permitida la edición de temas y plugins desde el panel. | Si alguien consigue acceder al panel, podría modificar archivos de WordPress. | Desactivar la edición desde el panel. | Edición desactivada. |
 | No estaba limitado el número de intentos de inicio de sesión. | Facilita los intentos de acceso mediante fuerza bruta. | Limitar los intentos de inicio de sesión. | Intentos de inicio de sesión limitados. |
 
-Entrega:
+En la siguiente tabla recojo los principales hallazgos detectados durante la auditoría con WPScan, los riesgos que suponían y las medidas que he aplicado para mejorar la seguridad de WordPress. También indico el resultado obtenido después de volver a realizar el análisis.
+
+**Entrega:**
+El enunciado de la práctica indica que debo adjuntar en GitHub un fichero .env de ejemplo, como el que he aplicado en esta práctica pero sin contraseña ni datos relevantes. Por loq ue voy ha hacer es copiar el fichero con el nombre de .env.example y modificarlo para que no se vean las contraseñas. 
+
 
 
 
