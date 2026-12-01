@@ -299,7 +299,92 @@ Compruebo desde la terminal si funciona http/2 con el comando `curl -k -I --http
 
 #### 10. Análisis de seguridad de WordPress con WPScan
 
-Instalo wpscan: `sudo apt install ruby-full ruby-dev build-essential -y` y `sudo gem install wpscan`
+  ##### 10.1 Instalar WPScan
+  WPScan es una herramienta de auditoría de seguridad especializada en WordPress. Sirve para analizar una instalación y detectar posibles problemas de seguridad.
+  
+  Primero, instalo wpscan: `sudo apt install ruby-full ruby-dev build-essential -y` y `sudo gem install wpscan`
+  
+  Una vez instalado wpscan, voy a crear una carpeta para guardar los resultados de WPScan.
+  `mkdir -p ~/auditoria-wpscan`
+
+  ##### 10.2 Realizar el análisis inicial
+  
+  Ejecuto:
+  ```bash
+wpscan --url https://localhost --disable-tls-checks --format cli --output ~/auditoria-wpscan/antes.txt
+```
+  Con este comando lo que hago es analizar la instalación de WordPress, ignora la validación del certificado autofirmado y guardo el resultado en el fichero antes.txt
+
+  Compruebo que se ha creado correctamente:
+  ```bash
+vagrant@lempCarla:~$ ls -lh ~/auditoria-wpscan/
+total 4.0K
+-rw-r--r-- 1 vagrant vagrant 2.8K Dec  1 12:55 antes.txt
+vagrant@lempCarla:~$
+```
+
+  ##### 10.3 Prohibir la edición de temas y plugins desde el panel.
+  Modifico el archivo de configuración de WordPress (wp-config.php) y añado esta línea `define('DISALLOW_FILE_EDIT', true);` para que se desactive la edición directa del código de los temas y plugins desde el panel de administración de WordPress, evitando que se puedan modificar archivos desde el navegador y mejorando así la seguridad de la instalación.
+
+  ![edición configuración worpress para wpscan](images/wpscan.png)
+
+  ##### 10.4 Ocultar la versión de Nginx
+  Queremos evitar que el servidor muestre públicamente su número de versión. Esta información podría ayudar a un atacante a identificar posibles vulnerabilidades.
+
+  Abro el fichero de configuración de nginx (`sudo nano /etc/nginx/nginx.conf`) y dentro del bloque http añado esta línea: `server_tokens off;`. Después compruebo la sintaxis y está correcta:
+  ```bash
+vagrant@lempCarla:~$ sudo nano /etc/nginx/nginx.conf
+vagrant@lempCarla:~$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+vagrant@lempCarla:~$
+```
+Luego reinicio nginx. 
+
+  ##### 10.5 Ocultar la versión de WordPress
+  WordPress puede mostrar su número de versión en el código HTML de la página. Queremos evitar que esa información sea visible públicamente.
+
+  Para ocultar la versión de WordPress y mejorar la seguridad de la página, primero comprobé cuál era el tema que tenía activo mediante el comando wp theme list, viendo que se trataba de twentytwentyfive. Después, edité su archivo functions.php, añadiendo estes comandos:
+
+![funtion.php](images/version_wp.png)
+
+Para eliminar tanto la etiqueta generator del código HTML como el parámetro ver= de los archivos CSS y JS. Por último, guardé los cambios. 
+
+
+  ##### 10.6 Eliminar archivos que muestran información innecesaria
+  WordPress incluye algunos archivos que muestran información sobre la instalación, como readme.html y license.txt. No son necesarios para que la página funcione y la práctica indica que debo eliminarlos.
+
+ Primero compruebo si existen:
+ ```bash
+vagrant@lempCarla:~$ ls -l /var/www/html/readme.html /var/www/html/license.txt
+-rw-r--r-- 1 www-data www-data 19903 Dec  1 09:37 /var/www/html/license.txt
+-rw-r--r-- 1 www-data www-data  7407 Dec  1 09:37 /var/www/html/readme.html
+vagrant@lempCarla:~$
+```
+
+Ahora los elimino y luego compruebo que se hayan eliminado correctamente.
+```bash
+vagrant@lempCarla:~$ sudo rm -f /var/www/html/readme.html /var/www/html/license.txt
+vagrant@lempCarla:~$ ls /var/www/html/readme.html /var/www/html/license.txt
+ls: cannot access '/var/www/html/readme.html': No such file or directory
+ls: cannot access '/var/www/html/license.txt': No such file or directory
+```
+
+  ##### 10.7 Limitar los intentos de inicio de sesión
+  Cuando alguien intenta entrar en WordPress, tiene que introducir un usuario y una contraseña. Si una persona intenta adivinar la contraseña muchas veces, podría acabar consiguiendo acceso.
+
+Para evitarlo, vamos a instalar un plugin que limita los intentos de acceso y bloquea temporalmente la dirección IP cuando se supera el límite establecido.
+
+Primero instalo el pluggins necesario para este recurso: Limit Login Attempts Reloaded
+Loq ue voy ha hacerlo es instalarlo, activarlo y por último comprobar.
+```bash
+  sudo -u www-data wp plugin install limit-login-attempts-reloaded
+  sudo -u www-data wp plugin activate limit-login-attempts-reloaded
+  sudo -u www-data wp plugin list
+```
+![instalación pluggins limitar acceso sesión](images/inicio_sesion.png)
+
+
 
 
 
