@@ -164,14 +164,17 @@ Se ha creado correctamente el fichero config.php pero me falta ejecutar `wp core
 Para solucionarlo, he comprobado mi script wordpress.sh y lo tenía puesto el core install pero no en el orden correcto, lo tenía al final y es por eso que me daba el erro. Para ello, lo he modificado y lo he colocado después de crear el archivo de configutación config.php
 
 Una vez modificado, vuelvo a ejecutar el provisionamiento y ha comprobar. 
+
 ![Comprobacion correcta vagrant provision](images/instalacion_wordpress.png)
 En esta imagen comprobamos que se ha instalado correctamente. 
 
 Ahora compruebo que se abre desde el navegador con IP localhost y puesto 8080.
+
 ![correcta instalación wordpress](images/wordpress.png)
 
 Y en la página http://localhost:8080/wp-admin/ también me deja entrar correctamnete.
-[comprobación correcta admin wordpress](images/pag_admin_wp.png)
+
+![comprobación correcta admin wordpress](images/pag_admin_wp.png)
 
 
 #### 7. Crear tres usuarios más
