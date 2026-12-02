@@ -27,25 +27,25 @@
 9. Activar HTTP/2
 10. Análisis de seguridad de WordPress con WPScan
     
-  10.1 Instalar WPScan
+     10.1 Instalar WPScan
   
-  10.2 Realizar el análisis inicial
+     10.2 Realizar el análisis inicial
   
-  10.3 Prohibir la edición de temas y plugins desde el panel
+     10.3 Prohibir la edición de temas y plugins desde el panel
   
-  10.4 Ocultar la versión de Nginx
+     10.4 Ocultar la versión de Nginx
   
-  10.5 Ocultar la versión de WordPress
+     10.5 Ocultar la versión de WordPress
   
-  10.6 Eliminar archivos que muestran información innecesaria
+     10.6 Eliminar archivos que muestran información innecesaria
   
-  10.7 Limitar los intentos de inicio de sesión
+     10.7 Limitar los intentos de inicio de sesión
   
-  10.8 Configurar plugin
+     10.8 Configurar plugin
   
-  10.9 Pasar WPScan después del refuerzo
+     10.9 Pasar WPScan después del refuerzo
   
-  10.10 Comparar ambos análisis
+     10.10 Comparar ambos análisis
   
 11. Screencash
 
